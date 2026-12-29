@@ -1,5 +1,7 @@
-/* بصوتك — offline shell */
-var CACHE = "bawsotak-v1";
+/* بصوتك — offline shell.
+   Network-first for our own files so a new version shows up right after a push,
+   falling back to the cache when offline. */
+var CACHE = "bawsotak-v2";
 var ASSETS = [
   "./",
   "./index.html",
@@ -36,28 +38,20 @@ self.addEventListener("fetch", function (event) {
   try { url = new URL(req.url); } catch (e) { return; }
   if (url.origin !== self.location.origin) return; /* fonts and the voice engine stay online */
 
-  if (req.mode === "navigate") {
-    event.respondWith(
-      fetch(req).then(function (res) {
-        var copy = res.clone();
-        caches.open(CACHE).then(function (c) { c.put("./index.html", copy); });
-        return res;
-      }).catch(function () {
-        return caches.match("./index.html").then(function (hit) { return hit || caches.match("./"); });
-      })
-    );
-    return;
-  }
-
   event.respondWith(
-    caches.match(req).then(function (hit) {
-      if (hit) return hit;
-      return fetch(req).then(function (res) {
-        if (res && res.status === 200 && res.type === "basic") {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
+    fetch(req).then(function (res) {
+      if (res && res.status === 200 && res.type === "basic") {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () {
+      return caches.match(req).then(function (hit) {
+        if (hit) return hit;
+        if (req.mode === "navigate") {
+          return caches.match("./index.html").then(function (page) { return page || caches.match("./"); });
         }
-        return res;
+        return Response.error();
       });
     })
   );
