@@ -1,0 +1,464 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#0F5C4A">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="بصوتك">
+<meta name="description" content="سجّل مقطع صوتك واكتب أي كلام، والبرنامج يقوله بصوتك وينزّلك الملف.">
+<title>بصوتك — قول أي كلام بصوت تحبه</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+<link rel="icon" type="image/png" sizes="512x512" href="icons/icon-512.png">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --green:#0F5C4A;
+    --green-2:#12775E;
+    --green-ink:#0A3D31;
+    --mint:#E7F3EF;
+    --mint-2:#CFE7DE;
+    --amber:#C97B23;
+    --amber-soft:#FBF0E1;
+    --ink:#10201B;
+    --ink-2:#4C625B;
+    --ink-3:#849791;
+    --line:#E4EBE8;
+    --page:#F2F6F4;
+    --card:#FFFFFF;
+    --danger:#B4392B;
+    --r-lg:24px;
+    --r-md:16px;
+    --r-sm:12px;
+    --shadow-1:0 1px 2px rgba(16,32,27,.05), 0 10px 24px -18px rgba(16,32,27,.45);
+    --shadow-2:0 2px 6px rgba(16,32,27,.06), 0 22px 44px -26px rgba(16,32,27,.5);
+  }
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{
+    font-family:"Cairo","Segoe UI",Tahoma,"Noto Naskh Arabic",system-ui,sans-serif;
+    background:var(--page);color:var(--ink);font-size:15px;line-height:1.6;
+    -webkit-font-smoothing:antialiased;
+    overflow-x:hidden;
+  }
+  button{font-family:inherit}
+  .app{max-width:520px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;padding-bottom:28px}
+
+  /* ---------- top bar ---------- */
+  .topbar{
+    position:sticky;top:0;z-index:20;
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    padding:12px 16px 10px;
+    background:color-mix(in srgb, var(--page) 88%, transparent);
+    backdrop-filter:saturate(160%) blur(12px);
+    -webkit-backdrop-filter:saturate(160%) blur(12px);
+    border-bottom:1px solid transparent;
+    transition:border-color .2s ease, box-shadow .2s ease;
+  }
+  .topbar.stuck{border-bottom-color:var(--line);box-shadow:0 8px 20px -22px rgba(16,32,27,.6)}
+  .brand{display:flex;align-items:center;gap:10px;min-width:0}
+  .logo{
+    width:38px;height:38px;border-radius:12px;flex:0 0 auto;display:grid;place-items:center;
+    background:linear-gradient(155deg,var(--green-2),var(--green));
+    color:#fff;
+    box-shadow:0 6px 14px -8px rgba(15,92,74,.9);
+  }
+  .logo svg{width:21px;height:21px;display:block}
+  .brand-txt{min-width:0}
+  .brand-txt h1{margin:0;font-size:16px;font-weight:800;letter-spacing:-.2px;line-height:1.25}
+  .brand-txt p{margin:0;font-size:11.5px;color:var(--ink-3);font-weight:600;line-height:1.4}
+  .status-chip{
+    display:inline-flex;align-items:center;gap:6px;flex:0 0 auto;
+    padding:6px 10px;border-radius:999px;font-size:11.5px;font-weight:700;
+    background:var(--mint);color:var(--green-ink);border:1px solid var(--mint-2);
+    transition:background .25s ease,color .25s ease,border-color .25s ease;
+  }
+  .status-chip .dot{width:7px;height:7px;border-radius:50%;background:#2E9E76;box-shadow:0 0 0 3px rgba(46,158,118,.16)}
+  .status-chip.busy{background:var(--amber-soft);color:#7A4A12;border-color:#F0DCC0}
+  .status-chip.busy .dot{background:var(--amber);box-shadow:0 0 0 3px rgba(201,123,35,.16);animation:pulseDot 1.4s ease-in-out infinite}
+  @keyframes pulseDot{0%,100%{opacity:1}50%{opacity:.35}}
+
+  /* ---------- stepper ---------- */
+  .steps{display:flex;align-items:center;gap:8px;padding:6px 16px 2px}
+  .step{
+    display:flex;align-items:center;gap:7px;padding:6px 11px;border-radius:999px;
+    font-size:12px;font-weight:700;color:var(--ink-3);background:#fff;border:1px solid var(--line);
+    transition:all .3s cubic-bezier(.22,1,.36,1);
+  }
+  .step .num{
+    width:18px;height:18px;border-radius:50%;display:grid;place-items:center;
+    font-size:11px;background:var(--page);color:var(--ink-3);transition:all .3s ease;
+  }
+  .step.on{color:var(--green-ink);background:var(--mint);border-color:var(--mint-2)}
+  .step.on .num{background:var(--green);color:#fff}
+  .step.done .num{background:#2E9E76;color:#fff}
+  .steps .bar{flex:1;height:2px;border-radius:2px;background:var(--line);overflow:hidden}
+  .steps .bar i{display:block;height:100%;width:0;background:var(--green-2);transition:width .5s cubic-bezier(.22,1,.36,1)}
+
+  /* ---------- cards ---------- */
+  .card{
+    margin:12px 16px 0;background:var(--card);border:1px solid var(--line);
+    border-radius:var(--r-lg);box-shadow:var(--shadow-1);
+    padding:16px;position:relative;
+    animation:viewIn .45s cubic-bezier(.22,1,.36,1) both;
+  }
+  .card.d2{animation-delay:.06s}
+  .card.d3{animation-delay:.12s}
+  @keyframes viewIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+  .card-head{display:flex;align-items:flex-start;justify-content:space-between;gap:10px;margin-bottom:4px}
+  .card-title{display:flex;align-items:center;gap:9px;min-width:0}
+  .card-title .badge{
+    width:26px;height:26px;border-radius:9px;flex:0 0 auto;display:grid;place-items:center;
+    background:var(--mint);color:var(--green-ink);font-weight:800;font-size:13px;
+    border:1px solid var(--mint-2);
+  }
+  .card-title h2{margin:0;font-size:15.5px;font-weight:800;letter-spacing:-.2px}
+  .card-sub{margin:2px 0 0;font-size:12.5px;color:var(--ink-2);line-height:1.55}
+  .card-sub.tight{margin-top:0}
+  .hint{font-size:11.5px;color:var(--ink-3);line-height:1.6;margin:8px 0 0}
+
+  /* ---------- recorder ---------- */
+  .rec-wrap{display:flex;flex-direction:column;align-items:center;gap:10px;padding:10px 0 4px}
+  .rec-btn{
+    position:relative;width:104px;height:104px;border-radius:50%;border:none;cursor:pointer;
+    background:linear-gradient(160deg,#1B8C6E,var(--green));color:#fff;
+    display:grid;place-items:center;
+    box-shadow:0 16px 30px -16px rgba(15,92,74,.85), inset 0 1px 0 rgba(255,255,255,.22);
+    transition:transform .18s cubic-bezier(.34,1.56,.64,1), box-shadow .2s ease;
+    touch-action:manipulation;
+  }
+  .rec-btn:active{transform:scale(.95)}
+  .rec-btn svg{width:40px;height:40px;display:block}
+  .rec-btn .ring{
+    position:absolute;inset:0;border-radius:50%;border:2px solid rgba(18,119,94,.5);
+    opacity:0;pointer-events:none;
+  }
+  .rec-btn.recording{background:linear-gradient(160deg,#C8503C,#B4392B);box-shadow:0 16px 30px -16px rgba(180,57,43,.8)}
+  .rec-btn.recording .ring{animation:ring 2s ease-out infinite}
+  .rec-btn.recording .ring:nth-child(2){animation-delay:.65s}
+  .rec-btn.recording .ring:nth-child(3){animation-delay:1.3s}
+  @keyframes ring{0%{transform:scale(.92);opacity:.7}80%{opacity:0}100%{transform:scale(1.5);opacity:0}}
+  .rec-label{font-size:12.5px;font-weight:700;color:var(--ink-2)}
+  .rec-timer{
+    font-variant-numeric:tabular-nums;font-weight:800;font-size:15px;color:var(--ink);
+    display:none;align-items:center;gap:7px;
+  }
+  .rec-timer.show{display:flex}
+  .rec-timer .live{width:8px;height:8px;border-radius:50%;background:var(--danger);animation:pulseDot 1s ease-in-out infinite}
+  .rec-timer.warn .live{animation-duration:.5s}
+  .wave{display:none;align-items:flex-end;gap:3px;height:22px}
+  .wave.show{display:flex}
+  .wave i{width:3px;border-radius:2px;background:var(--mint-2);height:6px;transition:height .09s linear}
+  .wave i.hot{background:var(--green-2)}
+
+  /* ---------- clip ready ---------- */
+  .clip{display:none;flex-direction:column;gap:10px;margin-top:6px}
+  .clip.show{display:flex;animation:swapIn .35s ease both}
+  @keyframes swapIn{from{opacity:.35;transform:translateY(6px)}to{opacity:1;transform:none}}
+  .clip-row{display:flex;align-items:center;gap:10px;padding:10px;border-radius:var(--r-md);background:var(--mint);border:1px solid var(--mint-2)}
+  .clip-ico{width:34px;height:34px;border-radius:10px;flex:0 0 auto;display:grid;place-items:center;background:#fff;color:var(--green);border:1px solid var(--mint-2)}
+  .clip-ico svg{width:18px;height:18px}
+  .clip-meta{min-width:0;flex:1}
+  .clip-meta b{display:block;font-size:13px;font-weight:800;color:var(--green-ink);line-height:1.35}
+  .clip-meta span{display:block;font-size:11.5px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+  .clip audio{width:100%;height:34px;display:block}
+  .clip-actions{display:flex;gap:8px}
+
+  /* ---------- fields & buttons ---------- */
+  .field{margin-top:12px}
+  .field label{display:block;font-size:12.5px;font-weight:700;color:var(--ink);margin-bottom:6px}
+  .field label .req{color:var(--danger);font-weight:800}
+  textarea{
+    width:100%;border:1px solid var(--line);border-radius:var(--r-md);background:#FBFDFC;
+    padding:11px 12px;font-family:inherit;font-size:14.5px;line-height:1.75;color:var(--ink);
+    resize:vertical;min-height:74px;transition:border-color .2s ease, box-shadow .2s ease, background .2s ease;
+  }
+  textarea:focus{outline:none;border-color:var(--green-2);background:#fff;box-shadow:0 0 0 4px rgba(18,119,94,.1)}
+  textarea::placeholder{color:#A6B5AF}
+  .field-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px}
+  .counter{font-size:11px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .counter.over{color:var(--amber);font-weight:700}
+  .btn{
+    display:inline-flex;align-items:center;justify-content:center;gap:8px;
+    border:none;border-radius:var(--r-md);padding:13px 18px;font-size:14.5px;font-weight:800;
+    cursor:pointer;transition:transform .15s cubic-bezier(.34,1.56,.64,1), box-shadow .2s ease, opacity .2s ease, background .2s ease;
+    touch-action:manipulation;
+  }
+  .btn:active{transform:scale(.975)}
+  .btn svg{width:18px;height:18px}
+  .btn-primary{background:linear-gradient(160deg,#1B8C6E,var(--green));color:#fff;box-shadow:0 12px 24px -14px rgba(15,92,74,.9);width:100%;margin-top:12px}
+  .btn-primary[disabled]{background:#E4EBE8;color:#9BAAA4;box-shadow:none;cursor:not-allowed;transform:none}
+  .btn-ghost{background:#fff;color:var(--ink-2);border:1px solid var(--line);padding:9px 13px;font-size:12.5px;font-weight:700;border-radius:var(--r-sm)}
+  .btn-ghost:active{background:var(--page)}
+  .btn-soft{background:var(--mint);color:var(--green-ink);border:1px solid var(--mint-2);padding:9px 13px;font-size:12.5px;font-weight:700;border-radius:var(--r-sm)}
+  .btn-danger-ghost{background:#fff;color:var(--danger);border:1px solid #F0DAD6}
+  .btn-mini{padding:7px 11px;font-size:11.5px;border-radius:10px}
+  .link-btn{
+    background:none;border:none;padding:0;color:var(--green);font-family:inherit;
+    font-size:12.5px;font-weight:700;text-decoration:underline;text-underline-offset:3px;cursor:pointer;
+  }
+
+  /* ---------- generation panel ---------- */
+  .gen{display:none;margin-top:12px;padding:13px;border-radius:var(--r-md);background:#FBFDFC;border:1px solid var(--line)}
+  .gen.show{display:block;animation:swapIn .3s ease both}
+  .gen-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:9px}
+  .gen-title{font-size:12.5px;font-weight:800;color:var(--green-ink)}
+  .gen-elapsed{font-size:11.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .track{height:8px;border-radius:99px;background:#E9F0ED;overflow:hidden;position:relative}
+  .track i{
+    display:block;height:100%;width:0;border-radius:99px;
+    background:linear-gradient(90deg,var(--green-2),#2E9E76);
+    transition:width .6s cubic-bezier(.22,1,.36,1);
+  }
+  .track.indet i{width:38%!important;animation:slide 1.5s ease-in-out infinite}
+  @keyframes slide{0%{transform:translateX(160%)}100%{transform:translateX(-160%)}}
+  .gen-foot{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:9px}
+  .gen-msg{font-size:11.5px;color:var(--ink-2);line-height:1.55;flex:1}
+  .queue{font-size:11px;font-weight:700;color:#7A4A12;background:var(--amber-soft);border:1px solid #F0DCC0;padding:3px 8px;border-radius:99px;white-space:nowrap;font-variant-numeric:tabular-nums}
+
+  /* ---------- result ---------- */
+  .result{display:none;margin-top:12px;padding:14px;border-radius:var(--r-md);background:linear-gradient(170deg,var(--mint),#F6FBF9);border:1px solid var(--mint-2)}
+  .result.show{display:block;animation:popIn .45s cubic-bezier(.22,1,.36,1) both}
+  @keyframes popIn{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+  .result-head{display:flex;align-items:center;gap:9px;margin-bottom:10px}
+  .result-head .ok{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;background:#2E9E76;color:#fff;flex:0 0 auto}
+  .result-head .ok svg{width:15px;height:15px}
+  .result-head b{font-size:13.5px;font-weight:800;color:var(--green-ink)}
+  .result-head span{font-size:11.5px;color:var(--ink-2);margin-inline-start:auto;font-variant-numeric:tabular-nums}
+  .result audio{width:100%;display:block;margin-bottom:10px}
+  .result-actions{display:flex;gap:8px}
+  .result-actions .btn{flex:1}
+
+  /* ---------- error ---------- */
+  .error{display:none;margin-top:12px;padding:12px 13px;border-radius:var(--r-md);background:#FCF1EF;border:1px solid #F0DAD6;color:#7E2A1F}
+  .error.show{display:block;animation:swapIn .3s ease both}
+  .error b{display:block;font-size:12.5px;font-weight:800;margin-bottom:3px}
+  .error p{margin:0;font-size:12px;line-height:1.6;color:#8C4034}
+  .error .btn{margin-top:9px}
+
+  /* ---------- history ---------- */
+  .hist{margin:12px 16px 0;background:var(--card);border:1px solid var(--line);border-radius:var(--r-lg);box-shadow:var(--shadow-1);padding:14px 16px;animation:viewIn .45s cubic-bezier(.22,1,.36,1) .18s both}
+  .hist-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px}
+  .hist-head h2{margin:0;font-size:13.5px;font-weight:800}
+  .hist-empty{font-size:12px;color:var(--ink-3);padding:6px 0 2px}
+  .hist-list{display:flex;flex-direction:column;gap:8px}
+  .hist-item{
+    display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:var(--r-sm);
+    background:#FBFDFC;border:1px solid var(--line);
+    animation:entryIn .4s cubic-bezier(.22,1,.36,1) both;
+  }
+  @keyframes entryIn{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+  .hist-item .txt{flex:1;min-width:0}
+  .hist-item .txt b{display:block;font-size:12.5px;font-weight:700;color:var(--ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .hist-item .txt span{display:block;font-size:10.5px;color:var(--ink-3);font-variant-numeric:tabular-nums}
+  .hist-item .acts{display:flex;gap:6px;flex:0 0 auto}
+  .icon-btn{
+    width:32px;height:32px;border-radius:9px;border:1px solid var(--line);background:#fff;
+    display:grid;place-items:center;color:var(--green-ink);cursor:pointer;transition:background .18s ease,transform .15s ease;
+  }
+  .icon-btn:active{transform:scale(.94);background:var(--mint)}
+  .icon-btn svg{width:15px;height:15px}
+  .icon-btn.play.on{background:var(--mint);border-color:var(--mint-2)}
+
+  /* ---------- footer ---------- */
+  .foot{margin:16px 20px 0;text-align:center;font-size:11px;color:var(--ink-3);line-height:1.75}
+  .foot .consent{display:flex;align-items:flex-start;gap:7px;justify-content:center;text-align:start;background:var(--amber-soft);border:1px solid #F0DCC0;color:#7A4A12;padding:9px 11px;border-radius:var(--r-sm);font-size:11.5px;line-height:1.6;margin-bottom:10px}
+  .foot .consent svg{width:14px;height:14px;flex:0 0 auto;margin-top:2px}
+
+  /* ---------- toast ---------- */
+  .toast{
+    position:fixed;left:50%;bottom:22px;transform:translate(-50%,20px);
+    background:var(--green-ink);color:#fff;font-size:12.5px;font-weight:700;
+    padding:10px 16px;border-radius:99px;box-shadow:var(--shadow-2);
+    opacity:0;pointer-events:none;transition:opacity .25s ease, transform .3s cubic-bezier(.22,1,.36,1);
+    z-index:60;max-width:86vw;text-align:center;
+  }
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+
+  /* ---------- install banner ---------- */
+  .install{
+    display:none;margin:12px 16px 0;padding:11px 13px;border-radius:var(--r-md);
+    background:var(--green-ink);color:#fff;align-items:center;gap:10px;
+    box-shadow:var(--shadow-2);animation:viewIn .4s cubic-bezier(.22,1,.36,1) both;
+  }
+  .install.show{display:flex}
+  .install p{margin:0;font-size:12px;line-height:1.55;flex:1;font-weight:600}
+  .install button{border:none;background:#fff;color:var(--green-ink);font-weight:800;font-size:12px;padding:7px 12px;border-radius:99px;cursor:pointer;font-family:inherit}
+  .install .x{background:transparent;color:rgba(255,255,255,.7);font-size:16px;padding:2px 4px;line-height:1}
+
+  @media (prefers-reduced-motion: reduce){
+    *{animation-duration:.001ms!important;animation-iteration-count:1!important;transition-duration:.001ms!important}
+  }
+  @media (max-width:360px){
+    .rec-btn{width:92px;height:92px}
+    .card{margin:10px 12px 0;padding:14px}
+    .hist{margin:10px 12px 0}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <header class="topbar" id="topbar">
+    <div class="brand">
+      <div class="logo" aria-hidden="true">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+          <path d="M5 11a7 7 0 0 0 14 0"></path>
+          <path d="M12 18v3"></path>
+        </svg>
+      </div>
+      <div class="brand-txt">
+        <h1>بصوتك</h1>
+        <p>قول أي كلام بصوت تحبه</p>
+      </div>
+    </div>
+    <div class="status-chip" id="statusChip"><span class="dot"></span><span id="statusTxt">جاهز</span></div>
+  </header>
+
+  <div class="steps">
+    <div class="step on" id="step1Pill"><span class="num">١</span> مقطع الصوت</div>
+    <div class="bar"><i id="stepBar"></i></div>
+    <div class="step" id="step2Pill"><span class="num">٢</span> الكلام</div>
+  </div>
+
+  <div class="install" id="installBar">
+    <p>ثبّت البرنامج على شاشة موبايلك زي أي تطبيق.</p>
+    <button id="installBtn">ثبّت</button>
+    <button class="x" id="installX" aria-label="إغلاق">×</button>
+  </div>
+
+  <!-- ============ STEP 1 ============ -->
+  <section class="card">
+    <div class="card-head">
+      <div class="card-title"><span class="badge">١</span><h2>سجّل مقطع صوتك</h2></div>
+    </div>
+    <p class="card-sub">٥ ثواني كفاية: اتكلم بشكل طبيعي في مكان هادي. المقطع بيتحفظ على موبايلك ومش بيترفع غير وقت التوليد.</p>
+
+    <div class="rec-wrap">
+      <button class="rec-btn" id="recBtn" aria-label="ابدأ التسجيل">
+        <span class="ring"></span><span class="ring"></span><span class="ring"></span>
+        <svg id="recIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="9" y="2" width="6" height="11" rx="3"></rect>
+          <path d="M5 11a7 7 0 0 0 14 0"></path>
+          <path d="M12 18v3"></path>
+        </svg>
+      </button>
+      <div class="rec-label" id="recLabel">اضغط وسجّل ٣ لـ ١٠ ثواني</div>
+      <div class="rec-timer" id="recTimer"><span class="live"></span><span id="recTime">0:00</span><span style="color:var(--ink-3);font-weight:600"> / 0:10</span></div>
+      <div class="wave" id="wave"></div>
+    </div>
+
+    <div style="text-align:center;margin-top:2px">
+      <button class="link-btn" id="uploadBtn">أو ارفع ملف صوت من جهازك</button>
+      <input type="file" id="fileInput" accept="audio/*" style="display:none">
+    </div>
+
+    <div class="clip" id="clipBox">
+      <div class="clip-row">
+        <div class="clip-ico">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h2l2-6 3 12 3-9 2 5h4"/></svg>
+        </div>
+        <div class="clip-meta">
+          <b id="clipName">مقطع جاهز</b>
+          <span id="clipDur">—</span>
+        </div>
+      </div>
+      <audio id="clipAudio" controls preload="metadata"></audio>
+      <div class="clip-actions">
+        <button class="btn btn-ghost btn-mini" id="redoBtn">سجّل تاني</button>
+        <button class="btn btn-ghost btn-danger-ghost btn-mini" id="clearBtn">امسح المقطع</button>
+      </div>
+    </div>
+
+    <div class="field">
+      <label for="refText">اكتب بالظبط الكلام اللي في المقطع <span class="req">*</span></label>
+      <textarea id="refText" rows="2" placeholder="مثال: أنا ساكن في القاهرة وبشتغل كل يوم الصبح"></textarea>
+      <p class="hint">لازم تكتبه بنفس الكلام اللي اتقال، لأن البرنامج بيستخدمه إنه يفهم صوتك صح.</p>
+    </div>
+  </section>
+
+  <!-- ============ STEP 2 ============ -->
+  <section class="card d2">
+    <div class="card-head">
+      <div class="card-title"><span class="badge">٢</span><h2>اكتب الكلام اللي عايز تقوله</h2></div>
+    </div>
+    <p class="card-sub">عربي أو أي لغة. حطّ علامات الترقيم زي ما تحب، هي اللي بتظبط النفس والوقفات.</p>
+
+    <div class="field">
+      <textarea id="sayText" rows="4" placeholder="اكتب هنا الكلام اللي عايز تسمعه بصوتك…"></textarea>
+      <div class="field-foot">
+        <span class="counter" id="sayCount">0 حرف</span>
+        <span class="counter" id="chunkInfo"></span>
+      </div>
+    </div>
+
+    <button class="btn btn-primary" id="genBtn" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3v4M3 5h4M6 17v4M4 19h4M13 3l2.5 6.5L22 12l-6.5 2.5L13 21l-2.5-6.5L4 12l6.5-2.5z"/></svg>
+      <span id="genBtnTxt">ولّد الصوت</span>
+    </button>
+
+    <div class="gen" id="genPanel">
+      <div class="gen-top">
+        <span class="gen-title" id="genTitle">بنجهّز الصوت…</span>
+        <span class="gen-elapsed" id="genElapsed">0:00</span>
+      </div>
+      <div class="track indet" id="genTrack"><i id="genBar"></i></div>
+      <div class="gen-foot">
+        <span class="gen-msg" id="genMsg">الديمو المجاني بياخد دقيقة أو دقيقتين للجزء الواحد.</span>
+        <span class="queue" id="genQueue" style="display:none">الطابور: —</span>
+      </div>
+    </div>
+
+    <div class="error" id="errBox">
+      <b id="errTitle">حصلت مشكلة</b>
+      <p id="errMsg"></p>
+      <button class="btn btn-ghost btn-mini" id="errRetry">جرّب تاني</button>
+    </div>
+
+    <div class="result" id="resultBox">
+      <div class="result-head">
+        <span class="ok"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg></span>
+        <b>الصوت جاهز</b>
+        <span id="resultMeta">—</span>
+      </div>
+      <audio id="resultAudio" controls preload="metadata"></audio>
+      <div class="result-actions">
+        <button class="btn btn-soft" id="downloadBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"></path><path d="m7 12 5 5 5-5"></path><path d="M4 21h16"/></svg>
+          حمّل الملف
+        </button>
+        <button class="btn btn-ghost" id="againBtn">غيّر الكلام</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HISTORY ============ -->
+  <section class="hist">
+    <div class="hist-head">
+      <h2>آخر اللي عملته</h2>
+      <button class="link-btn" id="clearHistBtn" style="display:none">امسح الكل</button>
+    </div>
+    <p class="hist-empty" id="histEmpty">لسه مفيش حاجة. أول صوت تولّده هيظهر هنا تقدر تسمعه تاني.</p>
+    <div class="hist-list" id="histList"></div>
+  </section>
+
+  <div class="foot">
+    <div class="consent">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+      <span>استخدم صوتك إنت، أو صوت حد واخد إذنه. تقليد صوت حد من غير موافقته غلط.</span>
+    </div>
+    <div>الصوت بيتعمل بمحرّك VoxCPM المجاني. ممكن يكون مشغول وقت الزحمة، جرّب بعد شوية.</div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+<script src="app.js"></script>
+</body>
+</html>
