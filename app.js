@@ -13,7 +13,7 @@
   var el = {
     topbar: $("topbar"), statusChip: $("statusChip"), statusTxt: $("statusTxt"),
     step1: $("step1Pill"), step2: $("step2Pill"), stepBar: $("stepBar"),
-    recBtn: $("recBtn"), recLabel: $("recLabel"), recTimer: $("recTimer"), recTime: $("recTime"), wave: $("wave"),
+    recBtn: $("recBtn"), recIcon: $("recIcon"), recLabel: $("recLabel"), recTimer: $("recTimer"), recTime: $("recTime"), wave: $("wave"),
     uploadBtn: $("uploadBtn"), fileInput: $("fileInput"),
     clipBox: $("clipBox"), clipName: $("clipName"), clipDur: $("clipDur"), clipAudio: $("clipAudio"),
     redoBtn: $("redoBtn"), clearBtn: $("clearBtn"),
@@ -956,10 +956,7 @@
         state.recording = false;
         return;
       }
-      if (state.refBlob) {
-        // he already has a clip: a tap re-records, so confirm cheaply by just starting
-        clearClip();
-      }
+      // a new recording replaces the saved clip only once it is actually recorded
       startRecording();
     });
     el.uploadBtn.addEventListener("click", function () { el.fileInput.click(); });
@@ -969,7 +966,6 @@
       e.target.value = "";
     });
     el.redoBtn.addEventListener("click", function () {
-      clearClip();
       startRecording();
     });
     el.clearBtn.addEventListener("click", function () {
@@ -1029,10 +1025,8 @@
     el.installX.addEventListener("click", function () { el.installBar.classList.remove("show"); });
     window.addEventListener("appinstalled", function () { el.installBar.classList.remove("show"); });
 
-    // warm the queue indicator once so the header is honest from the start
-    queueSize().then(function (n) {
-      if (n !== null && n > 0) setStatus("الديمو مشغول (" + n + ")", true);
-    });
+    // the queue size only shows while a generation is running, inside its own panel
+    setStatus("جاهز", false);
   }
 
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
